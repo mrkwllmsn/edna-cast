@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 """Edna for Linux: puts a window or a screen on the TV that has the Edna app open.
 
-GNOME's own share dialog picks the window or screen, PipeWire delivers it, NVENC (or x264) compresses it, and one TCP
+The desktop's own share dialog picks the window or screen, PipeWire delivers it, NVENC (or x264) compresses it, and one TCP
 connection carries picture and sound to the TV. The computer calls the TV, so no firewall port has to be opened here.
 Packets are described in tv/app/src/main/java/com/retrovoxelgames/edna/Wire.java: change both ends together.
 """
@@ -266,7 +266,7 @@ class Link:
 # ---------------------------------------------------------------- picking what to share
 
 class Picker:
-    """GNOME's share dialog (the ScreenCast portal). Calls done(fd, node, is_window) or failed(message or None if cancelled)."""
+    """The desktop's share dialog (the ScreenCast portal). Calls done(fd, node, is_window) or failed(message or None if cancelled)."""
     NAME, PATH = 'org.freedesktop.portal.Desktop', '/org/freedesktop/portal/desktop'
     SCREEN, WINDOW = 1, 2
     CURSOR_IN_PICTURE = 2
@@ -295,7 +295,7 @@ class Picker:
             if code == 0:
                 then(results)
             else:
-                self.failed(None if code == 1 else "GNOME couldn't share that.")
+                self.failed(None if code == 1 else "The desktop couldn't share that.")
 
         sub = self.bus.signal_subscribe(self.NAME, 'org.freedesktop.portal.Request', 'Response', path, None,
                                         Gio.DBusSignalFlags.NONE, answered)
@@ -498,7 +498,7 @@ os.environ.setdefault('GST_GL_WINDOW', 'surfaceless')
 
 
 def portal_source(fd, node, on_gpu):
-    """GNOME's picture of the window or screen. Taken as graphics memory, as OBS does. Asked for ordinary memory instead,
+    """The desktop's picture of the window or screen. Taken as graphics memory, as OBS does. Asked for ordinary memory instead,
     GNOME stops sending pictures of a fullscreen game while the pointer is hidden; that is only for when the first fails."""
     # keepalive: a still window sends no frames, so repeat the last one to let the picture sharpen up.
     source = f'pipewiresrc name=src fd={fd} path={node} do-timestamp=true keepalive-time=100 '
@@ -667,9 +667,10 @@ def run_cli(a):
             return input(('Wrong code. ' if wrong else '') + f'Code shown on {tv}: ')
         except EOFError:
             pass
+        text = ('Wrong code. ' if wrong else '') + f'Type the code shown on {tv}.'
+        ask = ['kdialog', '--title', 'Edna', '--inputbox', text] if on_kde() else ['zenity', '--entry', '--title=Edna', '--text=' + text]
         try:  # started by something other than a person at a terminal
-            box = subprocess.run(['zenity', '--entry', '--title=Edna', '--text=' + ('Wrong code. ' if wrong else '')
-                                  + f'Type the code shown on {tv}.'], capture_output=True, text=True)
+            box = subprocess.run(ask, capture_output=True, text=True)
         except OSError:
             return None
         return box.stdout if box.returncode == 0 else None
@@ -722,9 +723,32 @@ def run_cli(a):
 
 # ---------------------------------------------------------------- window
 
+def on_kde():
+    return 'KDE' in os.environ.get('XDG_CURRENT_DESKTOP', '').split(':')
+
+
 def run_window():
-    gi.require_version('Gtk', '4.0')
-    gi.require_version('Adw', '1')
+    """The window that suits the desktop, or the other one if that is all that's installed."""
+    for window in (run_kde, run_gnome) if on_kde() else (run_gnome, run_kde):
+        try:
+            return window()
+        except ImportError as e:
+            log(f'{window.__name__}:', e)
+    log("Neither GNOME's libadwaita nor KDE's Kirigami could be loaded. The README lists what to install.")
+    return 1
+
+
+def run_kde():
+    import edna_kde
+    return edna_kde.run(sys.modules[__name__])
+
+
+def run_gnome():
+    try:
+        gi.require_version('Gtk', '4.0')
+        gi.require_version('Adw', '1')
+    except ValueError as e:
+        raise ImportError(e) from e
     from gi.repository import Adw, Gtk
 
     class Window(Adw.ApplicationWindow):

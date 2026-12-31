@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Adds Edna to the desktop's app list, running from this folder. Needs nothing beyond a stock Ubuntu GNOME desktop
-# with GStreamer's good, bad and ugly plugins.
+# Adds Edna to the desktop's app list, running from this folder. Needs the packages listed in the README.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 apps=${XDG_DATA_HOME:-$HOME/.local/share}/applications

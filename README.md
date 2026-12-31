@@ -21,7 +21,7 @@ that, press Menu on the remote while the TV is waiting: it forgets every compute
 **Stop** on the computer ends it, and so does Back on the remote.
 
 - **Playing a game?** Share the whole screen. If you share one window and open a game over it, the TV keeps showing the
-  window, which stops redrawing once it's covered.
+  window, which on GNOME stops redrawing once it's covered.
 - **Play a video file** sends the file itself, so the rest of your desktop stays private. There is play and stop, but no
   pause or skipping yet.
 - **Mute this computer while sharing** stops you hearing everything twice.
@@ -30,7 +30,8 @@ that, press Menu on the remote while the TV is waiting: it forgets every compute
 ## What you need
 
 - **A Fire TV or Android TV** with Android 7.1 or later, on the same network as the computer.
-- **Ubuntu 24.04 or later, with GNOME on Wayland.** Other distributions with GNOME, PipeWire and a recent GStreamer may work.
+- **Ubuntu 24.04 or later with GNOME, or Kubuntu 26.04 or later with KDE Plasma 6,** on Wayland. Other distributions with
+  either desktop, PipeWire and a recent GStreamer may work.
 - **An Nvidia graphics card, ideally.** Without one the processor does the encoding, with x264, which
   works it a good deal harder.
 
@@ -38,22 +39,34 @@ that, press Menu on the remote while the TV is waiting: it forgets every compute
 
 ### On the computer
 
-Download [edna-cast.deb](https://github.com/mrkwllmsn/edna-cast/releases/latest/download/edna-cast.deb), then in the folder it
-went to:
+Download the one for your desktop:
+
+- **GNOME**, which is what Ubuntu comes with: [edna-cast.deb](https://github.com/mrkwllmsn/edna-cast/releases/latest/download/edna-cast.deb)
+- **KDE Plasma**, as in Kubuntu: [edna-cast-kde.deb](https://github.com/mrkwllmsn/edna-cast/releases/latest/download/edna-cast-kde.deb)
+
+They're the same Edna in different clothes, so installing one replaces the other. In the folder it went to:
 
 ```sh
-sudo apt install ./edna-cast.deb
+sudo apt install ./edna-cast.deb      # or ./edna-cast-kde.deb
 ```
 
-Edna is then in your app list. In a terminal it's `edna-cast`, and `sudo apt remove edna-cast` takes it off again.
+Edna is then in your app list. In a terminal it's `edna-cast`, and `sudo apt remove edna-cast` (or `edna-cast-kde`) takes it
+off again.
 
 <details>
 <summary>Running it from the source instead</summary>
 
 ```sh
-sudo apt install python3-gi python3-cryptography gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-gst-plugins-base-1.0 \
-  gstreamer1.0-pipewire gstreamer1.0-gl gstreamer1.0-x gstreamer1.0-plugins-good gstreamer1.0-plugins-bad \
+sudo apt install python3-gi python3-cryptography gir1.2-gst-plugins-base-1.0 gstreamer1.0-pipewire \
+  gstreamer1.0-gl gstreamer1.0-x gstreamer1.0-plugins-good gstreamer1.0-plugins-bad \
   gstreamer1.0-plugins-ugly gstreamer1.0-libav pulseaudio-utils
+# For GNOME:
+sudo apt install gir1.2-gtk-4.0 gir1.2-adw-1
+# For KDE Plasma:
+sudo apt install python3-pyside6.qtwidgets python3-pyside6.qtqml python3-pyside6.qtquickcontrols2 qt6-wayland \
+  qml6-module-qtcore qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts \
+  qml6-module-org-kde-desktop qml6-module-org-kde-kirigami qml6-module-org-kde-kirigamiaddons-formcard
+
 git clone https://github.com/mrkwllmsn/edna-cast.git
 cd edna-cast
 linux/install.sh
@@ -106,7 +119,7 @@ uninstall the downloaded one first.
 
 ## How it works
 
-GNOME's share dialog → PipeWire → GStreamer (scaled to 1080p, up to 60 frames a second, H.264) → one TCP connection →
+The desktop's share dialog → PipeWire → GStreamer (scaled to 1080p, up to 60 frames a second, H.264) → one TCP connection →
 Android's MediaCodec, straight onto the screen. Sound is plain 48 kHz PCM.
 Picture and sound play together, about a tenth of a second after they leave the computer.
 
@@ -126,7 +139,8 @@ Picture and sound play together, about a tenth of a second after they leave the 
 
 | Where | What |
 |---|---|
-| `linux/edna.py` | The whole computer side |
+| `linux/edna.py` | The whole computer side, with its GNOME window |
+| `linux/edna_kde.py`, `edna_kde.qml` | The window for KDE Plasma |
 | `tv/` | The TV app, in plain Java with no libraries |
 | `tv/…/Wire.java`, `Pairing.java` | What the two say to each other: change both ends together |
 | `scripts/` | Building the TV app, making its pictures, and a stand-in TV for testing |
